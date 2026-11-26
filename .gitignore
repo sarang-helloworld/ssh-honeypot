@@ -1,0 +1,8 @@
+venv/
+*.db
+host_key.pem
+__pycache__/
+.DS_Store
+.vscode/
+report.html
+demo.html
