@@ -24,8 +24,8 @@ from datetime import datetime, timezone
 
 DB_DEFAULT = "honeypot.db"
 KEY_FILE = "host_key.pem"
-BANNER = "SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.6"   # what we claim to be
-MAX_LINE = 512                                        # longest command we keep
+BANNER = "SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.6"  
+MAX_LINE = 512                                       
 WEAK_PASSWORDS = {"123456", "password", "admin", "root", "toor", "1234",
                   "12345", "test", "raspberry", "qwerty"}
 
@@ -52,8 +52,6 @@ def init_db(path: str) -> None:
 def log_event(path, session, ip, port, kind, username=None, password=None,
               command=None, client=None, ts=None):
     ts = ts or datetime.now(timezone.utc).isoformat(timespec="seconds")
-    # Everything here is attacker-controlled text: we store it as plain data
-    # (parameterised query, so it can never act as SQL) and cap its length.
     clip = lambda s: s if s is None else str(s)[:MAX_LINE]
     with _db_lock, sqlite3.connect(path) as db:
         db.execute(
@@ -98,8 +96,6 @@ def fake_command(line: str, username: str):
     if cmd == "cat":
         return "cat: %s: No such file or directory\n" % (args[0] if args else ""), False
     if cmd in ("wget", "curl"):
-        # Attackers love to download malware here. We log the command and
-        # pretend the network is down. We never download anything.
         return "%s: unable to resolve host address\n" % cmd, False
     return "bash: %s: command not found\n" % cmd, False
 
@@ -124,14 +120,14 @@ def run_server(args) -> None:
 
     init_db(args.db)
     host_key = load_host_key(KEY_FILE)
-    slots = threading.BoundedSemaphore(args.max_conns)   # cap simultaneous visitors
+    slots = threading.BoundedSemaphore(args.max_conns)   
 
     class Honeypot(paramiko.ServerInterface):
         def __init__(self, session, ip, port):
             self.session, self.ip, self.port = session, ip, port
             self.transport = None
             self.username = "root"
-            self.request = None                 # "shell" or ("exec", command)
+            self.request = None                
             self.request_event = threading.Event()
 
         def _client(self):
@@ -195,7 +191,7 @@ def run_server(args) -> None:
                 chan.send(out.replace("\n", "\r\n"))
                 chan.send_exit_status(0)
         except Exception:
-            pass    # scanners send garbage all the time; ignore it quietly
+            pass    
         finally:
             try:
                 if transport:
